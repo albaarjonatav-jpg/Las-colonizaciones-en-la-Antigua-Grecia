@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lectura Interactiva y Evaluación - Plataforma Educativa</title>
+
+  <!-- Tailwind CSS CDN con fallback a estilos locales -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Estilos propios personalizados -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Librerías locales (offline) -->
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/lucide.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- =========================================================================
+       1. VISTA DOCENTE: CONFIGURADOR DE ACTIVIDAD E IMPORTACIÓN
+       ========================================================================= -->
+  <div id="view-teacher-setup" class="min-h-screen flex flex-col">
+    <!-- Barra superior institucional -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white shadow-md">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-gray-900 leading-tight">Lectura Interactiva</h1>
+            <p class="text-xs text-gray-500 font-medium">Panel de Configuración Docente</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <button id="btn-launch-student-mode" class="py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center space-x-2 text-sm">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Iniciar Sesión de Alumno</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido principal configurador -->
+    <main class="flex-1 max-w-5xl mx-auto px-4 py-8 w-full">
+      <!-- Banner informativo -->
+      <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-8 mb-8 shadow-xl relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/30 text-blue-200 border border-blue-400/30 mb-3">
+            Plataforma Pedagógica con Supervisión Activa
+          </span>
+          <h2 class="text-3xl font-extrabold tracking-tight mb-2">Crea lecturas comprensivas a partir de cualquier página web</h2>
+          <p class="text-blue-100/90 text-sm leading-relaxed">
+            Introduce la URL de un artículo o tema curricular. La plataforma extraerá el texto, lo dividirá en bloques temáticos coherentes y generará preguntas de comprensión, respuesta corta, desarrollo y razonamiento.
+          </p>
+        </div>
+        <div class="absolute right-0 bottom-0 opacity-10 pointer-events-none transform translate-x-8 translate-y-8">
+          <i data-lucide="graduation-cap" class="w-80 h-80"></i>
+        </div>
+      </div>
+
+      <!-- Selector de método de importación -->
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
+        <div class="flex border-b border-gray-200 mb-6">
+          <button id="tab-btn-url" onclick="switchTeacherTab('url')" class="pb-3 px-4 text-sm font-bold border-b-2 border-blue-600 text-blue-600 flex items-center space-x-2">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+            <span>1. Extraer desde URL web</span>
+          </button>
+          <button id="tab-btn-samples" onclick="switchTeacherTab('samples')" class="pb-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 flex items-center space-x-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>2. Ejemplos listos para usar</span>
+          </button>
+          <button id="tab-btn-paste" onclick="switchTeacherTab('paste')" class="pb-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 flex items-center space-x-2">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>3. Pegar texto o HTML</span>
+          </button>
+        </div>
+
+        <!-- Pestaña 1: URL -->
+        <div id="tab-content-url" class="space-y-4">
+          <form id="url-extract-form" class="space-y-3">
+            <label class="block text-sm font-bold text-gray-700">
+              Dirección web (URL) del artículo o recurso educativo:
+            </label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                  <i data-lucide="link" class="w-4 h-4"></i>
+                </div>
+                <input 
+                  type="url" 
+                  id="input-url" 
+                  placeholder="https://es.wikipedia.org/wiki/Telescopio_espacial_James_Webb" 
+                  value="https://es.wikipedia.org/wiki/Telescopio_espacial_James_Webb"
+                  required
+                  class="w-full pl-10 pr-4 py-3 text-sm rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-inner"
+                >
+              </div>
+              <button 
+                type="submit" 
+                id="btn-extract-submit" 
+                class="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2 text-sm flex-shrink-0"
+              >
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Extraer contenido</span>
+              </button>
+            </div>
+            <p class="text-xs text-gray-500">
+              💡 Compatible con Wikipedia, noticias de ciencia, enciclopedias, blogs educativos y artículos de divulgación.
+            </p>
+          </form>
+
+          <div id="extract-status" class="hidden mt-4"></div>
+        </div>
+
+        <!-- Pestaña 2: Ejemplos Listos -->
+        <div id="tab-content-samples" class="hidden space-y-4">
+          <p class="text-sm text-gray-600 mb-4">
+            Selecciona uno de los siguientes artículos curriculares preparados con bloques y preguntas variadas de alta calidad:
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- ⭐ Ejemplo Destacado: Colonización Griega -->
+            <div class="border-2 border-amber-400 rounded-2xl p-5 hover:border-amber-500 hover:shadow-md transition-all flex flex-col justify-between bg-amber-50 md:col-span-2">
+              <div class="flex items-start justify-between mb-2">
+                <div>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200 text-amber-900 mb-2">
+                    ⭐ Historia Antigua · World History Encyclopedia
+                  </span>
+                  <h4 class="font-bold text-gray-900 text-lg mb-1">Colonización Griega (c. 800–600 a. C.)</h4>
+                  <p class="text-sm text-gray-700 leading-relaxed mb-3">
+                    Causas demográficas, políticas y económicas de la expansión helénica · Proceso de fundación de las apoikiai y el papel del oráculo de Delfos · Áreas geográficas de colonización: Magna Grecia, Sicilia, Ponto Euxino y Egipto · Consecuencias culturales y comerciales.
+                  </p>
+                  <p class="text-xs text-amber-700 font-medium">
+                    Fuente: <a href="https://www.worldhistory.org/trans/es/1-11220/colonizacion-griega/" target="_blank" class="underline">worldhistory.org</a> · 4 bloques temáticos · 16 preguntas variadas
+                  </p>
+                </div>
+              </div>
+              <button
+                data-sample-id="colonizacion-griega"
+                class="btn-load-sample mt-3 w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center space-x-2 shadow"
+              >
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>Cargar Colonización Griega ahora</span>
+              </button>
+            </div>
+
+            <!-- Ejemplo 1 -->
+            <div class="border border-gray-200 rounded-2xl p-5 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between bg-white">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 mb-2">
+                  Astrofísica / Ciencia
+                </span>
+                <h4 class="font-bold text-gray-900 text-base mb-1">Telescopio James Webb</h4>
+                <p class="text-xs text-gray-600 line-clamp-3 mb-4 leading-relaxed">
+                  Lanzamiento, órbita en L2, espejo de berilio y oro, detección de infrarrojo y primeras galaxias.
+                </p>
+              </div>
+              <button 
+                data-sample-id="james-webb"
+                class="btn-load-sample w-full py-2 px-3 bg-slate-100 hover:bg-blue-600 hover:text-white text-gray-800 text-xs font-bold rounded-xl transition-all flex items-center justify-center space-x-1"
+              >
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                <span>Cargar este artículo</span>
+              </button>
+            </div>
+
+            <!-- Ejemplo 2 -->
+            <div class="border border-gray-200 rounded-2xl p-5 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between bg-white">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 mb-2">
+                  Tecnología y Sociedad
+                </span>
+                <h4 class="font-bold text-gray-900 text-base mb-1">IA en la Educación</h4>
+                <p class="text-xs text-gray-600 line-clamp-3 mb-4 leading-relaxed">
+                  Tutoría inteligente, personalización del ritmo, riesgos de atrofia cognitiva y pensamiento crítico.
+                </p>
+              </div>
+              <button 
+                data-sample-id="ia-educacion"
+                class="btn-load-sample w-full py-2 px-3 bg-slate-100 hover:bg-purple-600 hover:text-white text-gray-800 text-xs font-bold rounded-xl transition-all flex items-center justify-center space-x-1"
+              >
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                <span>Cargar este artículo</span>
+              </button>
+            </div>
+
+            <!-- Ejemplo 3 -->
+            <div class="border border-gray-200 rounded-2xl p-5 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between bg-white">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 mb-2">
+                  Biología / Clima
+                </span>
+                <h4 class="font-bold text-gray-900 text-base mb-1">Fotosíntesis y Clima</h4>
+                <p class="text-xs text-gray-600 line-clamp-3 mb-4 leading-relaxed">
+                  Fase lumínica y ciclo de Calvin, absorción de CO2, fitoplancton oceánico y sumideros de carbono.
+                </p>
+              </div>
+              <button 
+                data-sample-id="fotosintesis-clima"
+                class="btn-load-sample w-full py-2 px-3 bg-slate-100 hover:bg-emerald-600 hover:text-white text-gray-800 text-xs font-bold rounded-xl transition-all flex items-center justify-center space-x-1"
+              >
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                <span>Cargar este artículo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pestaña 3: Pegar texto -->
+        <div id="tab-content-paste" class="hidden space-y-4">
+          <form id="paste-content-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Título del texto:</label>
+              <input 
+                type="text" 
+                id="paste-title" 
+                placeholder="Ej. La Revolución Científica y el Método Experimental"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              >
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Contenido o párrafos:</label>
+              <textarea 
+                id="paste-content" 
+                rows="6"
+                placeholder="Pega aquí el contenido del texto que deseas utilizar para la lectura..."
+                class="w-full px-4 py-3 text-sm rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              ></textarea>
+            </div>
+            <button 
+              type="submit" 
+              class="py-2.5 px-6 bg-slate-800 hover:bg-black text-white font-bold rounded-xl shadow transition-all text-sm flex items-center space-x-2"
+            >
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Procesar texto y generar bloques</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Vista previa del documento extraído (Bloques y Preguntas) -->
+      <div id="teacher-document-preview"></div>
+    </main>
+  </div>
+
+
+  <!-- =========================================================================
+       2. VISTA ALUMNO: PANTALLA DE BIENVENIDA Y REGISTRO
+       ========================================================================= -->
+  <div id="view-student-welcome" class="min-h-screen flex items-center justify-center p-4 bg-slate-100 hidden">
+    <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl border border-gray-200 p-8">
+      <!-- Banner de reanudación si existe -->
+      <div id="resume-session-banner" class="hidden"></div>
+
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 mx-auto flex items-center justify-center mb-4">
+          <i data-lucide="book-open" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-2xl font-black text-gray-900 mb-1">Actividad de Comprensión Lectora</h2>
+        <p id="welcome-doc-title" class="text-sm font-semibold text-blue-600 mb-4 px-4">
+          Cargando título del documento...
+        </p>
+
+        <!-- Métricas de la lectura -->
+        <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center mb-6">
+          <div>
+            <p class="text-xs text-gray-500 font-medium">Lectura</p>
+            <p id="welcome-blocks-count" class="text-sm font-bold text-gray-800">3 apartados</p>
+          </div>
+          <div class="border-x border-slate-200">
+            <p class="text-xs text-gray-500 font-medium">Evaluación</p>
+            <p id="welcome-questions-count" class="text-sm font-bold text-gray-800">12 preguntas</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 font-medium">Duración est.</p>
+            <p id="welcome-reading-time" class="text-sm font-bold text-gray-800">20 min</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de identificación del alumno -->
+      <form id="student-register-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+            Nombre y Apellidos del Alumno <span class="text-red-500">*</span>
+          </label>
+          <input 
+            type="text" 
+            id="student-name" 
+            placeholder="Ej. Lucía Martínez Navarro" 
+            required
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-gray-900 font-medium"
+          >
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+            Curso / Grupo escolar
+          </label>
+          <input 
+            type="text" 
+            id="student-course" 
+            placeholder="Ej. 3º ESO B / 1º Bachillerato"
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-gray-900"
+          >
+        </div>
+
+        <!-- Aviso estricto de supervisión de navegación -->
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed space-y-1">
+          <div class="flex items-center space-x-2 font-bold text-amber-800">
+            <i data-lucide="shield-alert" class="w-4 h-4 flex-shrink-0"></i>
+            <span>Sistema de Supervisión de Navegación Activo</span>
+          </div>
+          <p>
+            Durante la realización de esta prueba, <strong>no debes cambiar de pestaña, minimizar el navegador ni consultar otras ventanas</strong>. 
+            El sistema detectará cualquier salida, mostrará un aviso de advertencia obligatorio y computará el número de incidencias en tu documento final descargable en PDF.
+          </p>
+        </div>
+
+        <button 
+          type="submit" 
+          class="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all transform active:scale-[0.99] flex items-center justify-center space-x-2 text-base"
+        >
+          <span>Comenzar Actividad de Lectura</span>
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+
+        <div class="text-center pt-2">
+          <button type="button" id="btn-back-to-teacher" class="text-xs text-gray-500 hover:text-blue-600 font-medium underline">
+            Volver a la configuración docente
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       3. VISTA ALUMNO: ENTORNO DE LECTURA Y PREGUNTAS (DOBLE COLUMNA)
+       ========================================================================= -->
+  <div id="view-student-reading" class="h-screen flex flex-col bg-slate-100 hidden overflow-hidden">
+    <!-- Barra superior fija del alumno -->
+    <header class="bg-white border-b border-gray-200 h-16 flex-shrink-0 z-20 px-4 sm:px-6 flex items-center justify-between shadow-sm">
+      <div class="flex items-center space-x-3 overflow-hidden">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center flex-shrink-0 font-bold text-sm">
+          <i data-lucide="book" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="reading-header-title" class="text-sm font-bold text-gray-900 truncate max-w-xs sm:max-w-md lg:max-w-xl">
+            Cargando lectura...
+          </h2>
+          <div class="flex items-center space-x-2 text-xs text-gray-500">
+            <span class="font-medium text-gray-700 flex items-center space-x-1">
+              <i data-lucide="user" class="w-3 h-3"></i>
+              <span id="header-student-name">Alumno</span>
+            </span>
+            <span>•</span>
+            <span id="autosave-status" class="inline-flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+              <span class="text-xs text-emerald-700 font-medium">Guardado automático</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Bloques y Controles -->
+      <div class="flex items-center space-x-3 flex-shrink-0">
+        <!-- Navegación por bloques -->
+        <div id="block-tabs-container" class="hidden md:flex items-center space-x-1 bg-slate-100 p-1 rounded-xl"></div>
+
+        <!-- Insignia de supervisión (Avisos de abandono) -->
+        <div id="proctoring-badge" class="inline-flex items-center space-x-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold" title="Supervisión activa">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+          <span>Avisos: <strong id="proctoring-badge-count">0</strong></span>
+        </div>
+
+        <!-- Botón de entregar -->
+        <button id="btn-submit-activity" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center space-x-1.5">
+          <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+          <span>Entregar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de progreso general -->
+    <div class="bg-gray-200 h-1 w-full flex-shrink-0">
+      <div id="progress-bar-fill" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <!-- Contenedor dividido en 2 columnas (Split Viewport) -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <!-- ==========================================
+           COLUMNA IZQUIERDA: MATERIAL DE LECTURA
+           ========================================== -->
+      <section class="lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-200 bg-white h-1/2 lg:h-full">
+        <!-- Encabezado de la columna de lectura con herramientas -->
+        <div class="p-4 border-b border-gray-100 bg-slate-50 flex items-center justify-between flex-shrink-0">
+          <div>
+            <span id="reading-block-badge" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">
+              Bloque 1 de 3
+            </span>
+            <h3 id="reading-block-title" class="text-base font-bold text-gray-900 mt-1">
+              Título del apartado
+            </h3>
+          </div>
+
+          <!-- Controles de tipografía (A- / A+) -->
+          <div class="flex items-center space-x-1 bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+            <button id="btn-font-decrease" title="Reducir letra" class="w-7 h-7 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-lg flex items-center justify-center">
+              A-
+            </button>
+            <button id="btn-font-reset" title="Restablecer letra" class="w-7 h-7 text-xs font-medium text-gray-500 hover:bg-gray-100 rounded-lg flex items-center justify-center">
+              100%
+            </button>
+            <button id="btn-font-increase" title="Aumentar letra" class="w-7 h-7 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-lg flex items-center justify-center">
+              A+
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel con scroll independiente para la lectura -->
+        <div id="panel-reading-left" class="scroll-panel flex-1 p-6 lg:p-8 bg-white">
+          <div id="reading-block-text" class="reading-content max-w-2xl mx-auto">
+            Cargando contenido del bloque...
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           COLUMNA DERECHA: CUESTIONARIO INTERACTIVO
+           ========================================== -->
+      <section class="lg:w-1/2 flex flex-col bg-slate-50 h-1/2 lg:h-full">
+        <!-- Encabezado del cuestionario -->
+        <div class="p-4 border-b border-gray-200 bg-white flex items-center justify-between flex-shrink-0">
+          <div>
+            <h3 id="block-questions-header-title" class="text-base font-bold text-gray-900">
+              Preguntas de este bloque
+            </h3>
+            <p class="text-xs text-gray-500">Responde teniendo siempre visible el texto a la izquierda</p>
+          </div>
+          <div class="text-right">
+            <span id="progress-bar-label" class="text-xs font-semibold text-blue-600">
+              0 de 4 respondidas
+            </span>
+          </div>
+        </div>
+
+        <!-- Panel con scroll independiente para las preguntas -->
+        <div id="panel-questions-right" class="scroll-panel flex-1 p-6 lg:p-8">
+          <div class="max-w-2xl mx-auto">
+            <!-- Contenedor dinámico donde se inyectan las tarjetas de preguntas -->
+            <div id="questions-list-container">
+              Cargando preguntas...
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       4. VISTA ALUMNO: PANTALLA FINAL Y DESCARGA DE INFORME PDF
+       ========================================================================= -->
+  <div id="view-student-finished" class="min-h-screen flex items-center justify-center p-4 bg-slate-100 hidden">
+    <div class="max-w-xl w-full bg-white rounded-3xl shadow-2xl border border-gray-200 p-8 text-center animate-in fade-in duration-300">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-4 shadow-sm">
+        <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+      </div>
+
+      <h2 class="text-2xl font-black text-gray-900 mb-1">¡Actividad Entregada con Éxito!</h2>
+      <p class="text-sm text-gray-600 mb-6">
+        Tu lectura y cuestionario han sido procesados. Se ha generado tu informe oficial con todas tus respuestas y el registro de supervisión.
+      </p>
+
+      <!-- Tarjeta resumen con métricas -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-left mb-6 space-y-3">
+        <div class="flex justify-between items-center pb-2 border-b border-slate-200 text-sm">
+          <span class="text-gray-500 font-medium">Alumno:</span>
+          <strong id="result-student-name" class="text-gray-900">Nombre</strong>
+        </div>
+        <div class="flex justify-between items-center pb-2 border-b border-slate-200 text-sm">
+          <span class="text-gray-500 font-medium">Curso / Grupo:</span>
+          <span id="result-student-course" class="font-bold text-gray-800">Curso</span>
+        </div>
+        <div class="flex justify-between items-center pb-2 border-b border-slate-200 text-sm">
+          <span class="text-gray-500 font-medium">Fecha y hora de entrega:</span>
+          <span id="result-date" class="text-xs font-semibold text-gray-700">Fecha</span>
+        </div>
+        <div class="flex justify-between items-center pb-2 border-b border-slate-200 text-sm">
+          <span class="text-gray-500 font-medium">Preguntas completadas:</span>
+          <strong id="result-questions-answered" class="text-blue-700">X de Y</strong>
+        </div>
+
+        <!-- Caja de estado de supervisión / incidencias -->
+        <div id="result-warnings-box" class="pt-1"></div>
+      </div>
+
+      <!-- Acciones de descarga e impresión -->
+      <div class="space-y-3">
+        <button 
+          id="btn-download-pdf"
+          class="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-2xl shadow-lg hover:shadow-xl transition-all transform active:scale-[0.99] flex items-center justify-center space-x-2 text-base"
+        >
+          <i data-lucide="file-down" class="w-5 h-5"></i>
+          <span>Descargar Informe Oficial en PDF</span>
+        </button>
+
+        <div class="flex gap-3">
+          <button 
+            id="btn-print-report"
+            class="flex-1 py-2.5 px-4 bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs rounded-xl border border-gray-300 transition-all flex items-center justify-center space-x-1.5"
+          >
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Imprimir informe</span>
+          </button>
+
+          <button 
+            id="btn-restart-activity"
+            class="flex-1 py-2.5 px-4 bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs rounded-xl border border-gray-300 transition-all flex items-center justify-center space-x-1.5"
+          >
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Nueva actividad / Inicio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       MODAL DE ADVERTENCIA DE SUPERVISIÓN (PROCTORING BLOCKING OVERLAY)
+       ========================================================================= -->
+  <div id="proctoring-warning-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 hidden">
+    <!-- El contenido se inyecta dinámicamente desde proctoring.js -->
+  </div>
+
+
+  <!-- Helper para alternar pestañas del docente -->
+  <script>
+    function switchTeacherTab(tabName) {
+      ['url', 'samples', 'paste'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`tab-content-${t}`);
+        if (t === tabName) {
+          btn.className = 'pb-3 px-4 text-sm font-bold border-b-2 border-blue-600 text-blue-600 flex items-center space-x-2';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'pb-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 flex items-center space-x-2';
+          content.classList.add('hidden');
+        }
+      });
+      if (window.lucide) window.lucide.createIcons();
+    }
+  </script>
+
+  <!-- Módulos de la Aplicación -->
+  <script src="js/samples.js"></script>
+  <script src="js/extractor.js"></script>
+  <script src="js/question-generator.js"></script>
+  <script src="js/proctoring.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/pdf-generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
